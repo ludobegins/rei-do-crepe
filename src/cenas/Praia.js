@@ -22,6 +22,13 @@ export class Praia extends Phaser.Scene {
     this.criarBotao(45, '◀', -1);
     this.criarBotao(largura - 45, '▶', 1);
 
+    this.relogio = this.add
+      .text(8, 40, '', {
+        fontFamily: 'monospace', fontSize: '16px', color: '#ffffff',
+        backgroundColor: '#12324a', padding: { x: 6, y: 3 },
+      })
+      .setScrollFactor(0);
+
     this.aviso = this.add
       .text(largura / 2, 16, 'Ida: vá até o fim da praia ▶', {
         fontFamily: 'monospace', fontSize: '14px', color: '#12324a',
@@ -93,6 +100,8 @@ export class Praia extends Phaser.Scene {
     this.tempo += delta / 1000;
     const dia = Math.min(this.tempo / CONFIG.duracaoDoDia, 1);
     this.atualizarCeu(dia);
+    const resta = Math.ceil(CONFIG.duracaoDoDia * (1 - dia));
+    this.relogio.setText(`☀ ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`);
     if (dia >= 1) return this.encerrarDia(false);
 
     let direcao = this.direcaoToque;
@@ -116,7 +125,7 @@ export class Praia extends Phaser.Scene {
   atualizarCeu(dia) {
     this.sol.y = 35 + dia * 110; // desce até sumir atrás do mar
 
-    const tarde = Math.max(0, (dia - 0.5) * 2); // o céu só muda na segunda metade
+    const tarde = dia; // o céu vai mudando desde o começo
     const cor = (de, para) => Math.round(de + (para - de) * tarde);
     this.ceu.setFillStyle(Phaser.Display.Color.GetColor(cor(0x8f, 0xf4), cor(0xd3, 0x84), cor(0xf4, 0x5f)));
   }
