@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { Praia } from './cenas/Praia.js';
+import { Preparo } from './cenas/Preparo.js';
 import { Resumo } from './cenas/Resumo.js';
 
 new Phaser.Game({
@@ -9,5 +10,5 @@ new Phaser.Game({
   height: CONFIG.altura,
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [Praia, Resumo],
+  scene: [Praia, Preparo, Resumo],
 });

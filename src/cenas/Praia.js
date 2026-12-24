@@ -15,14 +15,21 @@ export class Praia extends Phaser.Scene {
     this.direcaoToque = 0;
     this.voltando = false;
     this.tempo = 0;
+    this.ocupado = false; // true enquanto prepara um crepe
+    this.input.enabled = true;
 
     this.desenharCenario();
+    this.clientes = CONFIG.clientes.map((x) => this.criarCliente(x));
     this.carrinho = this.criarCarrinho(INICIO, 188);
 
     this.cameras.main.setBounds(0, 0, tamanhoDaPraia, altura);
     this.cameras.main.startFollow(this.carrinho, true);
 
     this.teclas = this.input.keyboard.createCursorKeys();
+    this.input.keyboard.on('keydown-SPACE', () => {
+      const perto = this.clientes.find((cliente) => this.estaPerto(cliente));
+      if (perto) this.atender(perto);
+    });
     this.criarBotao(45, '◀', -1);
     this.criarBotao(largura - 45, '▶', 1);
 
@@ -81,6 +88,53 @@ export class Praia extends Phaser.Scene {
     }
   }
 
+  criarCliente(x) {
+    const sabor = Phaser.Utils.Array.GetRandom(CONFIG.sabores);
+    const camisa = Phaser.Utils.Array.GetRandom([0x2a9d8f, 0x8338ec, 0xe63946, 0x3a86ff]);
+    const balao = this.add
+      .text(x, 140, `Quero crepe\nde ${sabor}!`, {
+        fontFamily: 'monospace', fontSize: '11px', color: '#12324a', align: 'center',
+        backgroundColor: '#ffffff', padding: { x: 6, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(10); // balão sempre na frente do carrinho
+    const corpo = this.add.container(x, 194, [
+      this.add.rectangle(0, 2, 12, 22, camisa),
+      this.add.circle(0, -15, 7, 0x9c6b43),
+      this.add.rectangle(0, 19, 8, 12, 0x264653),
+    ]);
+    const cliente = { x, sabor, balao, corpo, atendido: false };
+
+    // área de toque maior que o desenho, pra acertar fácil com o dedo
+    const area = this.add.zone(x, 172, 90, 80).setInteractive();
+    area.on('pointerup', () => this.atender(cliente));
+    return cliente;
+  }
+
+  estaPerto(cliente) {
+    return !cliente.atendido && Math.abs(this.carrinho.x - cliente.x) <= CONFIG.distanciaParaAtender;
+  }
+
+  atender(cliente) {
+    if (this.ocupado || !this.estaPerto(cliente)) return;
+    this.ocupado = true;
+    this.direcaoToque = 0;
+    this.input.enabled = false;
+    this.scene.launch('Preparo', {
+      sabor: cliente.sabor,
+      aoEntregar: () => {
+        cliente.atendido = true;
+        cliente.balao.setText('Obrigado! 😋');
+        this.time.delayedCall(2000, () => {
+          cliente.corpo.setVisible(false);
+          cliente.balao.setVisible(false);
+        });
+        this.ocupado = false;
+        this.input.enabled = true;
+      },
+    });
+  }
+
   criarCarrinho(x, y) {
     const vendedor = [
       this.add.rectangle(-30, 2, 12, 22, 0xff6b35), // camisa
@@ -126,6 +180,8 @@ export class Praia extends Phaser.Scene {
     this.relogio.setText(`☀ ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`);
     if (dia >= 1) return this.encerrarDia(false);
 
+    if (this.ocupado) return; // o relógio continua, o carrinho não anda
+
     let direcao = this.direcaoToque;
     if (this.teclas.left.isDown) direcao = -1;
     if (this.teclas.right.isDown) direcao = 1;
@@ -153,6 +209,7 @@ export class Praia extends Phaser.Scene {
   }
 
   encerrarDia(voltouATempo) {
+    this.scene.stop('Preparo');
     this.scene.start('Resumo', { voltouATempo, tempo: this.tempo });
   }
 }
