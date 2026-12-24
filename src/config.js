@@ -3,5 +3,6 @@ export const CONFIG = {
   largura: 480,
   altura: 270,
   tamanhoDaPraia: 4800,
+  duracaoDoDia: 180, // segundos até o sol se pôr
   velocidadeDoCarrinho: 110, // pixels por segundo
 };

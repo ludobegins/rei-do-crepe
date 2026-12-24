@@ -10,7 +10,7 @@ export class Praia extends Phaser.Scene {
   create() {
     this.direcaoToque = 0;
     this.voltando = false;
-    this.terminou = false;
+    this.tempo = 0;
 
     this.desenharCenario();
     this.carrinho = this.criarCarrinho(60, 188);
@@ -33,8 +33,8 @@ export class Praia extends Phaser.Scene {
 
   desenharCenario() {
     const meio = tamanhoDaPraia / 2;
-    this.add.rectangle(meio, 60, tamanhoDaPraia, 120, 0x8fd3f4); // céu
-    this.add.circle(400, 45, 22, 0xffd23f).setScrollFactor(0); // sol
+    this.ceu = this.add.rectangle(meio, 60, tamanhoDaPraia, 120, 0x8fd3f4);
+    this.sol = this.add.circle(400, 35, 22, 0xffd23f).setScrollFactor(0);
 
     // Morro do Careca, lá no fundo
     this.add.triangle(330, 92, 0, 70, 100, 0, 220, 70, 0x3f8f4f).setScrollFactor(0.05);
@@ -90,6 +90,11 @@ export class Praia extends Phaser.Scene {
   }
 
   update(_tempo, delta) {
+    this.tempo += delta / 1000;
+    const dia = Math.min(this.tempo / CONFIG.duracaoDoDia, 1);
+    this.atualizarCeu(dia);
+    if (dia >= 1) return this.encerrarDia(false);
+
     let direcao = this.direcaoToque;
     if (this.teclas.left.isDown) direcao = -1;
     if (this.teclas.right.isDown) direcao = 1;
@@ -102,9 +107,21 @@ export class Praia extends Phaser.Scene {
     if (!this.voltando && this.carrinho.x >= tamanhoDaPraia - 60) {
       this.voltando = true;
       this.aviso.setText('◀ Volta: agora volte pro começo');
-    } else if (this.voltando && !this.terminou && this.carrinho.x <= 60) {
-      this.terminou = true;
-      this.aviso.setText('Dia completo! 🎉');
+    } else if (this.voltando && this.carrinho.x <= 60) {
+      this.encerrarDia(true);
     }
+  }
+
+  // dia vai de 0 (manhã) a 1 (sol se pôs)
+  atualizarCeu(dia) {
+    this.sol.y = 35 + dia * 110; // desce até sumir atrás do mar
+
+    const tarde = Math.max(0, (dia - 0.5) * 2); // o céu só muda na segunda metade
+    const cor = (de, para) => Math.round(de + (para - de) * tarde);
+    this.ceu.setFillStyle(Phaser.Display.Color.GetColor(cor(0x8f, 0xf4), cor(0xd3, 0x84), cor(0xf4, 0x5f)));
+  }
+
+  encerrarDia(voltouATempo) {
+    this.scene.start('Resumo', { voltouATempo, tempo: this.tempo });
   }
 }
