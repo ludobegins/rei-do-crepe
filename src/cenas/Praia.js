@@ -2,6 +2,10 @@ import { CONFIG } from '../config.js';
 
 const { largura, altura, tamanhoDaPraia } = CONFIG;
 
+// até onde o carrinho vai (no fim ele para encostado nas pedras)
+const INICIO = 60;
+const FIM = tamanhoDaPraia - 92;
+
 export class Praia extends Phaser.Scene {
   constructor() {
     super('Praia');
@@ -13,7 +17,7 @@ export class Praia extends Phaser.Scene {
     this.tempo = 0;
 
     this.desenharCenario();
-    this.carrinho = this.criarCarrinho(60, 188);
+    this.carrinho = this.criarCarrinho(INICIO, 188);
 
     this.cameras.main.setBounds(0, 0, tamanhoDaPraia, altura);
     this.cameras.main.startFollow(this.carrinho, true);
@@ -56,6 +60,24 @@ export class Praia extends Phaser.Scene {
     for (let x = 220, i = 0; x < tamanhoDaPraia - 100; x += 210, i++) {
       this.add.rectangle(x, 188, 3, 30, 0x6b4f3a);
       this.add.triangle(x, 170, 0, 16, 24, 0, 48, 16, cores[i % cores.length]);
+    }
+
+    this.desenharPedras(tamanhoDaPraia, -1);
+  }
+
+  // monte de pedras; lado = -1 faz o monte crescer pra esquerda da borda
+  desenharPedras(borda, lado) {
+    // [distância da borda, altura, largura, tamanho, cor]
+    const pedras = [
+      [10, 170, 60, 44, 0x5c5f66],
+      [38, 188, 34, 26, 0x7a7e85],
+      [8, 202, 56, 42, 0x6d7178],
+      [34, 220, 40, 28, 0x8b8f96],
+      [12, 240, 66, 44, 0x5c5f66],
+      [42, 252, 30, 20, 0x7a7e85],
+    ];
+    for (const [dist, y, w, h, cor] of pedras) {
+      this.add.ellipse(borda + dist * lado, y, w, h, cor).setStrokeStyle(2, 0x3d4046);
     }
   }
 
@@ -110,13 +132,13 @@ export class Praia extends Phaser.Scene {
     if (!direcao) return;
 
     const passo = (direcao * CONFIG.velocidadeDoCarrinho * delta) / 1000;
-    this.carrinho.x = Phaser.Math.Clamp(this.carrinho.x + passo, 60, tamanhoDaPraia - 60);
+    this.carrinho.x = Phaser.Math.Clamp(this.carrinho.x + passo, INICIO, FIM);
     this.carrinho.scaleX = direcao; // vira o carrinho pro lado que anda
 
-    if (!this.voltando && this.carrinho.x >= tamanhoDaPraia - 60) {
+    if (!this.voltando && this.carrinho.x >= FIM) {
       this.voltando = true;
       this.aviso.setText('◀ Volta: agora volte pro começo');
-    } else if (this.voltando && this.carrinho.x <= 60) {
+    } else if (this.voltando && this.carrinho.x <= INICIO) {
       this.encerrarDia(true);
     }
   }
