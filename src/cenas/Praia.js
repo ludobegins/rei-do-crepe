@@ -15,6 +15,8 @@ export class Praia extends Phaser.Scene {
     this.direcaoToque = 0;
     this.voltando = false;
     this.tempo = 0;
+    this.dinheiro = 0;
+    this.honra = CONFIG.honraInicial;
     this.ocupado = false; // true enquanto prepara um crepe
     this.input.enabled = true;
 
@@ -39,6 +41,14 @@ export class Praia extends Phaser.Scene {
         backgroundColor: '#12324a', padding: { x: 6, y: 3 },
       })
       .setScrollFactor(0);
+
+    this.placar = this.add
+      .text(8, 66, '', {
+        fontFamily: 'monospace', fontSize: '14px', color: '#ffd23f',
+        backgroundColor: '#12324a', padding: { x: 6, y: 3 },
+      })
+      .setScrollFactor(0);
+    this.atualizarPlacar();
 
     this.aviso = this.add
       .text(largura / 2, 16, 'Ida: vá até o fim da praia ▶', {
@@ -111,6 +121,10 @@ export class Praia extends Phaser.Scene {
     return cliente;
   }
 
+  atualizarPlacar() {
+    this.placar.setText(`R$ ${this.dinheiro}  Honra ${this.honra}`);
+  }
+
   estaPerto(cliente) {
     return !cliente.atendido && Math.abs(this.carrinho.x - cliente.x) <= CONFIG.distanciaParaAtender;
   }
@@ -125,6 +139,9 @@ export class Praia extends Phaser.Scene {
       aoEntregar: (resultado) => {
         cliente.atendido = true;
         cliente.balao.setText(resultado.reacao);
+        this.dinheiro += resultado.dinheiro;
+        this.honra = Math.min(100, this.honra + resultado.honra);
+        this.atualizarPlacar();
         this.time.delayedCall(2000, () => {
           cliente.corpo.setVisible(false);
           cliente.balao.setVisible(false);
@@ -210,6 +227,6 @@ export class Praia extends Phaser.Scene {
 
   encerrarDia(voltouATempo) {
     this.scene.stop('Preparo');
-    this.scene.start('Resumo', { voltouATempo, tempo: this.tempo });
+    this.scene.start('Resumo', { voltouATempo, tempo: this.tempo, dinheiro: this.dinheiro, honra: this.honra });
   }
 }

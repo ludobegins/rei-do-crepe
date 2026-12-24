@@ -124,12 +124,30 @@ export class Preparo extends Phaser.Scene {
     else if (estado === 'cru') reacao = 'Tá cru! 🤢';
     else if (estado === 'queimado') reacao = 'Queimou! 😖';
 
-    this.add.rectangle(largura / 2, 114, 300, 60, 0x12324a);
+    this.add.rectangle(largura / 2, altura / 2, largura, altura, 0x12324a, 0.93).setInteractive(); // cobre os botões de trás
     this.texto(largura / 2, 114, reacao, '18px', '#ffd23f');
 
-    this.time.delayedCall(1500, () => {
-      this.aoEntregar({ recheioCerto, estado, reacao });
+    const fechar = (dinheiro, honra, fala = reacao) => {
+      this.aoEntregar({ reacao: fala, dinheiro, honra });
       this.scene.stop();
-    });
+    };
+
+    // crepe errado, cru ou queimado: o cliente não paga
+    if (!recheioCerto || estado !== 'no ponto') {
+      this.time.delayedCall(1500, () => fechar(0, 0));
+      return;
+    }
+
+    // crepe perfeito: cobrar ou dar de graça?
+    const preco = CONFIG.precos[this.sabor];
+    const escolha = (x, rotulo, cor, aoTocar) => {
+      const botao = this.add.rectangle(x, 176, 150, 44, cor).setInteractive();
+      this.texto(x, 176, rotulo, '14px');
+      botao.once('pointerup', aoTocar);
+    };
+    escolha(largura / 2 - 80, `Cobrar R$ ${preco}`, 0xff6b35, () => fechar(preco, 0));
+    escolha(largura / 2 + 80, 'Dar de graça', 0x2a9d8f, () =>
+      fechar(0, CONFIG.honraPorCrepeGratis, 'De graça?! Valeu! 🥹')
+    );
   }
 }
