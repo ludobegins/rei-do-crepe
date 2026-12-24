@@ -89,7 +89,7 @@ export class Praia extends Phaser.Scene {
   }
 
   criarCliente(x) {
-    const sabor = Phaser.Utils.Array.GetRandom(CONFIG.sabores);
+    const sabor = Phaser.Utils.Array.GetRandom(Object.keys(CONFIG.receitas));
     const camisa = Phaser.Utils.Array.GetRandom([0x2a9d8f, 0x8338ec, 0xe63946, 0x3a86ff]);
     const balao = this.add
       .text(x, 140, `Quero crepe\nde ${sabor}!`, {
@@ -122,9 +122,9 @@ export class Praia extends Phaser.Scene {
     this.input.enabled = false;
     this.scene.launch('Preparo', {
       sabor: cliente.sabor,
-      aoEntregar: () => {
+      aoEntregar: (resultado) => {
         cliente.atendido = true;
-        cliente.balao.setText('Obrigado! 😋');
+        cliente.balao.setText(resultado.reacao);
         this.time.delayedCall(2000, () => {
           cliente.corpo.setVisible(false);
           cliente.balao.setVisible(false);

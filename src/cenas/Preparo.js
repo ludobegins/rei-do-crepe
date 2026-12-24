@@ -1,32 +1,135 @@
 import { CONFIG } from '../config.js';
 
-const { largura, altura } = CONFIG;
+const { largura, altura, receitas, chapa } = CONFIG;
 
-// Visão em primeira pessoa. Os ingredientes e o ponto da chapa entram na etapa 4.
+const CORES = {
+  'camarão': 0xff7f50,
+  'requeijão': 0xfffbe6,
+  'coentro': 0x2e9e44,
+  'chocolate': 0x5a2d0c,
+  'banana': 0xffe135,
+  'carne de sol': 0x8b2e1f,
+  'queijo coalho': 0xffd166,
+};
+
+// Visão em primeira pessoa: escolher os ingredientes e tirar o crepe no ponto
 export class Preparo extends Phaser.Scene {
   constructor() {
     super('Preparo');
   }
 
   create({ sabor, aoEntregar }) {
-    const texto = (x, y, conteudo, tamanho, cor) =>
-      this.add
-        .text(x, y, conteudo, { fontFamily: 'monospace', fontSize: tamanho, color: cor })
-        .setOrigin(0.5);
+    this.sabor = sabor;
+    this.aoEntregar = aoEntregar;
+    this.tempo = 0;
+    this.pronto = false;
+    this.escolhidos = new Set();
 
     this.add.rectangle(largura / 2, altura / 2, largura, altura, 0xb5835a); // bancada
-    texto(largura / 2, 28, `Pedido: crepe de ${sabor}`, '18px', '#ffffff');
+    this.texto(largura / 2, 18, `Crepe de ${sabor}`, '18px');
+    this.relogio = this.texto(largura / 2, 38, '', '12px');
 
-    this.add.circle(largura / 2, 128, 76, 0x333333); // chapa
-    this.add.circle(largura / 2, 128, 60, 0xf4d58d); // massa
+    this.add.circle(largura / 2, 114, 68, 0x333333); // chapa
+    this.massa = this.add.circle(largura / 2, 114, 56, 0xfff1c1);
+    this.recheio = this.add.container(largura / 2, 114);
 
-    const entregar = () => {
-      aoEntregar();
-      this.scene.stop();
+    Object.keys(CORES).forEach((nome, i) => {
+      const x = i < 4 ? 74 : largura - 74;
+      const y = 64 + (i % 4) * 44;
+      this.criarIngrediente(x, y, nome);
+    });
+
+    this.criarBarra();
+
+    const botao = this.add.rectangle(largura / 2, altura - 28, 200, 40, 0xff6b35).setInteractive();
+    this.texto(largura / 2, altura - 28, 'Tirar da chapa', '16px');
+    botao.on('pointerup', () => this.tirar());
+    this.input.keyboard.on('keydown-ENTER', () => this.tirar());
+  }
+
+  texto(x, y, conteudo, tamanho, cor = '#ffffff') {
+    return this.add
+      .text(x, y, conteudo, { fontFamily: 'monospace', fontSize: tamanho, color: cor, align: 'center' })
+      .setOrigin(0.5);
+  }
+
+  criarIngrediente(x, y, nome) {
+    const botao = this.add.rectangle(x, y, 124, 36, 0x12324a).setInteractive();
+    this.add.circle(x - 50, y, 7, CORES[nome]);
+    this.texto(x + 9, y, nome, '11px');
+    botao.on('pointerdown', () => {
+      if (this.pronto) return;
+      // tocar de novo tira o ingrediente
+      if (!this.escolhidos.delete(nome)) this.escolhidos.add(nome);
+      botao.setFillStyle(this.escolhidos.has(nome) ? 0x2a9d8f : 0x12324a);
+      this.desenharRecheio();
+    });
+  }
+
+  desenharRecheio() {
+    this.recheio.removeAll(true);
+    [...this.escolhidos].forEach((nome, i) => {
+      for (let j = 0; j < 5; j++) {
+        const angulo = i * 0.9 + (j * Math.PI * 2) / 5;
+        const raio = 14 + ((i + j) % 3) * 12;
+        this.recheio.add(
+          this.add.circle(Math.cos(angulo) * raio, Math.sin(angulo) * raio, 6, CORES[nome])
+        );
+      }
+    });
+  }
+
+  // barra do ponto: cru | no ponto | queimado
+  criarBarra() {
+    const inicio = largura / 2 - 100;
+    const faixa = (de, ate, cor) => {
+      const w = ((ate - de) / chapa.total) * 200;
+      this.add.rectangle(inicio + (de / chapa.total) * 200, 198, w, 12, cor).setOrigin(0, 0.5);
     };
-    const botao = this.add.rectangle(largura / 2, altura - 32, 200, 40, 0xff6b35).setInteractive();
-    texto(largura / 2, altura - 32, 'Entregar crepe', '16px', '#ffffff');
-    botao.on('pointerup', entregar);
-    this.input.keyboard.once('keydown-ENTER', entregar);
+    faixa(0, chapa.noPonto, 0xfff1c1);
+    faixa(chapa.noPonto, chapa.queima, 0x3fb950);
+    faixa(chapa.queima, chapa.total, 0x4a2c17);
+    this.marcador = this.add.rectangle(inicio, 198, 4, 22, 0xffffff);
+    this.ponto = this.texto(largura / 2, 216, 'cru', '11px');
+  }
+
+  estadoDaMassa() {
+    if (this.tempo < chapa.noPonto) return 'cru';
+    return this.tempo <= chapa.queima ? 'no ponto' : 'queimado';
+  }
+
+  update(_tempo, delta) {
+    this.relogio.setText(this.scene.get('Praia').relogio.text);
+    if (this.pronto) return;
+
+    this.tempo = Math.min(this.tempo + delta / 1000, chapa.total);
+    this.marcador.x = largura / 2 - 100 + (this.tempo / chapa.total) * 200;
+
+    const estado = this.estadoDaMassa();
+    this.ponto.setText(estado);
+    this.massa.setFillStyle({ 'cru': 0xfff1c1, 'no ponto': 0xe0a53f, 'queimado': 0x4a2c17 }[estado]);
+  }
+
+  tirar() {
+    if (this.pronto) return;
+    this.pronto = true;
+
+    const receita = receitas[this.sabor];
+    const recheioCerto =
+      receita.length === this.escolhidos.size && receita.every((nome) => this.escolhidos.has(nome));
+    const estado = this.estadoDaMassa();
+
+    let reacao = 'Perfeito! 😋';
+    if (!recheioCerto) reacao = 'Não foi o que pedi 😕';
+    else if (estado === 'cru') reacao = 'Tá cru! 🤢';
+    else if (estado === 'queimado') reacao = 'Queimou! 😖';
+
+    this.add.rectangle(largura / 2, 114, 300, 60, 0x12324a);
+    this.texto(largura / 2, 114, reacao, '18px', '#ffd23f');
+
+    this.time.delayedCall(1500, () => {
+      this.aoEntregar({ recheioCerto, estado, reacao });
+      this.scene.stop();
+    });
   }
 }
