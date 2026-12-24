@@ -37,8 +37,8 @@ export class Praia extends Phaser.Scene {
     this.add.circle(400, 45, 22, 0xffd23f).setScrollFactor(0); // sol
 
     // Morro do Careca, lá no fundo
-    this.add.triangle(330, 92, 0, 70, 100, 0, 220, 70, 0x3f8f4f).setScrollFactor(0.2);
-    this.add.triangle(326, 97, 0, 60, 18, 0, 34, 60, 0xe9c98a).setScrollFactor(0.2);
+    this.add.triangle(330, 92, 0, 70, 100, 0, 220, 70, 0x3f8f4f).setScrollFactor(0.05);
+    this.add.triangle(326, 97, 0, 60, 18, 0, 34, 60, 0xe9c98a).setScrollFactor(0.05);
 
     this.add.rectangle(meio, 145, tamanhoDaPraia, 50, 0x1e88b8); // mar
     this.add.rectangle(meio, 172, tamanhoDaPraia, 4, 0xffffff); // espuma
