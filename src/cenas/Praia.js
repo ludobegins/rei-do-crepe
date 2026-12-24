@@ -1,0 +1,110 @@
+import { CONFIG } from '../config.js';
+
+const { largura, altura, tamanhoDaPraia } = CONFIG;
+
+export class Praia extends Phaser.Scene {
+  constructor() {
+    super('Praia');
+  }
+
+  create() {
+    this.direcaoToque = 0;
+    this.voltando = false;
+    this.terminou = false;
+
+    this.desenharCenario();
+    this.carrinho = this.criarCarrinho(60, 188);
+
+    this.cameras.main.setBounds(0, 0, tamanhoDaPraia, altura);
+    this.cameras.main.startFollow(this.carrinho, true);
+
+    this.teclas = this.input.keyboard.createCursorKeys();
+    this.criarBotao(45, '◀', -1);
+    this.criarBotao(largura - 45, '▶', 1);
+
+    this.aviso = this.add
+      .text(largura / 2, 16, 'Ida: vá até o fim da praia ▶', {
+        fontFamily: 'monospace', fontSize: '14px', color: '#12324a',
+        backgroundColor: '#fff6d5', padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0);
+  }
+
+  desenharCenario() {
+    const meio = tamanhoDaPraia / 2;
+    this.add.rectangle(meio, 60, tamanhoDaPraia, 120, 0x8fd3f4); // céu
+    this.add.circle(400, 45, 22, 0xffd23f).setScrollFactor(0); // sol
+
+    // Morro do Careca, lá no fundo
+    this.add.triangle(330, 92, 0, 70, 100, 0, 220, 70, 0x3f8f4f).setScrollFactor(0.2);
+    this.add.triangle(326, 97, 0, 60, 18, 0, 34, 60, 0xe9c98a).setScrollFactor(0.2);
+
+    this.add.rectangle(meio, 145, tamanhoDaPraia, 50, 0x1e88b8); // mar
+    this.add.rectangle(meio, 172, tamanhoDaPraia, 4, 0xffffff); // espuma
+    this.add.rectangle(meio, 222, tamanhoDaPraia, 96, 0xf2d49b); // areia
+
+    // Guarda-sóis
+    const cores = [0xe63946, 0xffb703, 0x8338ec, 0x2a9d8f];
+    for (let x = 220, i = 0; x < tamanhoDaPraia - 100; x += 210, i++) {
+      this.add.rectangle(x, 188, 3, 30, 0x6b4f3a);
+      this.add.triangle(x, 170, 0, 16, 24, 0, 48, 16, cores[i % cores.length]);
+    }
+  }
+
+  criarCarrinho(x, y) {
+    const vendedor = [
+      this.add.rectangle(-30, 2, 12, 22, 0xff6b35), // camisa
+      this.add.circle(-30, -15, 7, 0xc68642), // cabeça
+      this.add.rectangle(-30, -21, 16, 4, 0xffffff), // boné
+      this.add.rectangle(-30, 19, 8, 12, 0x264653), // pernas
+    ];
+    const carrinho = [
+      this.add.rectangle(4, 6, 44, 24, 0xffffff),
+      this.add.rectangle(4, 6, 44, 6, 0xe63946),
+      this.add.rectangle(4, -8, 48, 4, 0x555555), // chapa
+      this.add.rectangle(4, -22, 2, 26, 0x6b4f3a),
+      this.add.triangle(4, -38, 0, 14, 28, 0, 56, 14, 0xffb703),
+      this.add.circle(-10, 22, 6, 0x222222),
+      this.add.circle(18, 22, 6, 0x222222),
+    ];
+    return this.add.container(x, y, [...vendedor, ...carrinho]);
+  }
+
+  criarBotao(x, simbolo, direcao) {
+    const botao = this.add
+      .circle(x, altura - 28, 24, 0x12324a, 0.65)
+      .setScrollFactor(0)
+      .setInteractive();
+    this.add
+      .text(x, altura - 28, simbolo, { fontSize: '22px', color: '#ffffff' })
+      .setOrigin(0.5)
+      .setScrollFactor(0);
+
+    const soltar = () => {
+      if (this.direcaoToque === direcao) this.direcaoToque = 0;
+    };
+    botao.on('pointerdown', () => (this.direcaoToque = direcao));
+    botao.on('pointerup', soltar);
+    botao.on('pointerout', soltar);
+  }
+
+  update(_tempo, delta) {
+    let direcao = this.direcaoToque;
+    if (this.teclas.left.isDown) direcao = -1;
+    if (this.teclas.right.isDown) direcao = 1;
+    if (!direcao) return;
+
+    const passo = (direcao * CONFIG.velocidadeDoCarrinho * delta) / 1000;
+    this.carrinho.x = Phaser.Math.Clamp(this.carrinho.x + passo, 60, tamanhoDaPraia - 60);
+    this.carrinho.scaleX = direcao; // vira o carrinho pro lado que anda
+
+    if (!this.voltando && this.carrinho.x >= tamanhoDaPraia - 60) {
+      this.voltando = true;
+      this.aviso.setText('◀ Volta: agora volte pro começo');
+    } else if (this.voltando && !this.terminou && this.carrinho.x <= 60) {
+      this.terminou = true;
+      this.aviso.setText('Dia completo! 🎉');
+    }
+  }
+}

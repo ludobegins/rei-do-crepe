@@ -1,0 +1,12 @@
+import { CONFIG } from './config.js';
+import { Praia } from './cenas/Praia.js';
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'jogo',
+  width: CONFIG.largura,
+  height: CONFIG.altura,
+  pixelArt: true,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [Praia],
+});
