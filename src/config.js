@@ -20,6 +20,12 @@ export const CONFIG = {
   intervaloDoGrito: 8, // segundos entre um "Olha o crepe!" e outro
   honraPorErro: 10,
   velocidadeDoCarlos: 40,
+  vingancaDoCarlos: 1.8, // depois de sabotado, ele volta mais rápido
+  honraPorSabotagem: 15,
+  chanceDeTurista: 0.2,
+  chanceDeMalEducado: 0.2,
+  turista: { normal: 1.5, caro: 3, honraPorCobrarCaro: 10 }, // multiplica o preço
+  malEducado: { honraPorAmeacar: 10, honraPorDeixar: 5 },
   distanciaParaAtender: 120,
   velocidadeDoCarrinho: 110, // pixels por segundo
 };

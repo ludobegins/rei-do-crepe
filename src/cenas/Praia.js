@@ -23,6 +23,7 @@ export class Praia extends Phaser.Scene {
     this.desenharCenario();
     this.clientes = [];
     this.carlos = null;
+    this.sabotagens = 0;
     this.chamados = 0; // quantos clientes já apareceram
     this.proximoGrito = 2; // segundos até o primeiro grito
     this.carrinho = this.criarCarrinho(INICIO, 188).setDepth(6); // na frente dos clientes
@@ -52,6 +53,18 @@ export class Praia extends Phaser.Scene {
       })
       .setScrollFactor(0);
     this.atualizarPlacar();
+
+    this.botaoGaivotas = this.add
+      .text(largura / 2, altura - 28, '🐦 Soltar gaivotas no Carlos', {
+        fontFamily: 'monospace', fontSize: '13px', color: '#ffffff',
+        backgroundColor: '#e63946', padding: { x: 10, y: 8 },
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(20)
+      .setVisible(false)
+      .setInteractive();
+    this.botaoGaivotas.on('pointerup', () => this.sabotar());
 
     this.aviso = this.add
       .text(largura / 2, 16, 'Ida: vá até o fim da praia ▶', {
@@ -136,6 +149,24 @@ export class Praia extends Phaser.Scene {
       this.add.text(0, -34, 'Carlos', { fontFamily: 'monospace', fontSize: '11px', color: '#ffffff', backgroundColor: '#e63946' }).setOrigin(0.5),
     ]).setDepth(7);
     this.carlos = { corpo, alvo };
+    this.botaoGaivotas.setVisible(true);
+  }
+
+  // jeito do mal: gaivotas no isopor do Carlos
+  sabotar() {
+    if (this.ocupado || !this.carlos) return;
+    const { corpo } = this.carlos;
+    this.carlos = null;
+    this.botaoGaivotas.setVisible(false);
+    this.sabotagens++;
+    this.honra = Math.max(0, this.honra - CONFIG.honraPorSabotagem);
+    this.atualizarPlacar();
+    for (let i = 0; i < 4; i++) {
+      const gaivota = this.add.text(corpo.x - 120 + i * 30, 90, '🐦', { fontSize: '18px' }).setDepth(12);
+      this.tweens.add({ targets: gaivota, x: corpo.x - 20 + i * 12, y: 180, duration: 500 + i * 80, yoyo: true, onComplete: () => gaivota.destroy() });
+    }
+    corpo.add(this.add.text(0, -50, 'Sai, bicho!', { fontFamily: 'monospace', fontSize: '11px', color: '#12324a', backgroundColor: '#ffffff' }).setOrigin(0.5));
+    this.time.delayedCall(1400, () => corpo.destroy());
   }
 
   moverCarlos(delta) {
@@ -143,13 +174,14 @@ export class Praia extends Phaser.Scene {
     const { corpo, alvo } = this.carlos;
     const ir = () => {
       this.carlos = null;
+      this.botaoGaivotas.setVisible(false);
       this.time.delayedCall(1500, () => corpo.destroy());
     };
     if (alvo.atendido) return ir(); // você chegou primeiro
 
     const falta = alvo.x - corpo.x;
     if (Math.abs(falta) > 18) {
-      corpo.x += (Math.sign(falta) * CONFIG.velocidadeDoCarlos * delta) / 1000;
+      corpo.x += (Math.sign(falta) * CONFIG.velocidadeDoCarlos * (this.sabotagens ? CONFIG.vingancaDoCarlos : 1) * delta) / 1000;
       return;
     }
     alvo.atendido = true;
@@ -164,8 +196,16 @@ export class Praia extends Phaser.Scene {
   criarCliente(x) {
     const sabor = Phaser.Utils.Array.GetRandom(Object.keys(CONFIG.receitas));
     const camisa = Phaser.Utils.Array.GetRandom([0x2a9d8f, 0x8338ec, 0xe63946, 0x3a86ff]);
+    const sorte = Math.random();
+    const tipo = sorte < CONFIG.chanceDeTurista ? 'turista'
+      : sorte < CONFIG.chanceDeTurista + CONFIG.chanceDeMalEducado ? 'malEducado' : 'comum';
+    const fala = {
+      comum: `Quero crepe\nde ${sabor}!`,
+      turista: `Turista: um crepe\nde ${sabor}, please!`,
+      malEducado: `Anda! Crepe\nde ${sabor}!`,
+    }[tipo];
     const balao = this.add
-      .text(x, 140, `Quero crepe\nde ${sabor}!`, {
+      .text(x, 140, fala, {
         fontFamily: 'monospace', fontSize: '11px', color: '#12324a', align: 'center',
         backgroundColor: '#ffffff', padding: { x: 6, y: 4 },
       })
@@ -176,7 +216,9 @@ export class Praia extends Phaser.Scene {
       this.add.circle(0, -15, 7, 0x9c6b43),
       this.add.rectangle(0, 19, 8, 12, 0x264653),
     ]);
-    const cliente = { x, sabor, balao, corpo, atendido: false };
+    if (tipo === 'turista') corpo.add([this.add.rectangle(0, -22, 22, 4, 0xfff1c1), this.add.rectangle(9, 2, 8, 6, 0x222222)]); // chapéu e câmera
+    if (tipo === 'malEducado') corpo.add(this.add.text(0, -26, '💢', { fontSize: '11px' }).setOrigin(0.5));
+    const cliente = { tipo, x, sabor, balao, corpo, atendido: false };
 
     // área de toque maior que o desenho, pra acertar fácil com o dedo
     const area = this.add.zone(x, 172, 90, 80).setInteractive();
@@ -199,6 +241,7 @@ export class Praia extends Phaser.Scene {
     this.input.enabled = false;
     this.scene.launch('Preparo', {
       sabor: cliente.sabor,
+      tipo: cliente.tipo,
       aoEntregar: (resultado) => {
         cliente.atendido = true;
         cliente.balao.setText(resultado.reacao);

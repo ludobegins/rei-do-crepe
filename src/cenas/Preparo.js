@@ -20,7 +20,8 @@ export class Preparo extends Phaser.Scene {
     super('Preparo');
   }
 
-  create({ sabor, aoEntregar }) {
+  create({ sabor, tipo, aoEntregar }) {
+    this.tipo = tipo;
     this.sabor = sabor;
     this.aoEntregar = aoEntregar;
     this.tempo = 0;
@@ -151,16 +152,33 @@ export class Preparo extends Phaser.Scene {
       return;
     }
 
-    // crepe perfeito: cobrar ou dar de graça?
+    // crepe perfeito: as opções dependem de quem é o cliente
     const preco = CONFIG.precos[this.sabor];
-    const escolha = (x, rotulo, cor, aoTocar) => {
-      const botao = this.add.rectangle(x, 176, 150, 44, cor).setInteractive();
-      this.texto(x, 176, rotulo, '14px');
+    const { turista, malEducado } = CONFIG;
+    const gratis = ['Dar de graça', 0x2a9d8f, () => fechar(0, CONFIG.honraPorCrepeGratis, 'De graça?! Valeu! 🥹')];
+    let opcoes = [[`Cobrar R$ ${preco}`, 0xff6b35, () => fechar(preco, 0)], gratis];
+
+    if (this.tipo === 'turista') {
+      const normal = Math.round(preco * turista.normal);
+      const caro = preco * turista.caro;
+      opcoes = [
+        [`Cobrar R$ ${normal}`, 0xff6b35, () => fechar(normal, 0, 'Amazing! 🤩')],
+        [`Enfiar a faca\nR$ ${caro}`, 0xe63946, () => fechar(caro, -turista.honraPorCobrarCaro, 'Tão caro?! 😳')],
+        gratis,
+      ];
+    } else if (this.tipo === 'malEducado') {
+      this.texto(largura / 2, 140, '"Não vou pagar!"', '14px');
+      opcoes = [
+        ['Ameaçar com\na espátula', 0xe63946, () => fechar(preco, -malEducado.honraPorAmeacar, 'Tá bom, tá bom! 😰')],
+        ['Deixar pra lá', 0x2a9d8f, () => fechar(0, malEducado.honraPorDeixar, 'Hmpf. 😒')],
+      ];
+    }
+
+    opcoes.forEach(([rotulo, cor, aoTocar], i) => {
+      const x = largura / 2 + (i - (opcoes.length - 1) / 2) * 156;
+      const botao = this.add.rectangle(x, 180, 148, 46, cor).setInteractive();
+      this.texto(x, 180, rotulo, '13px');
       botao.once('pointerup', aoTocar);
-    };
-    escolha(largura / 2 - 80, `Cobrar R$ ${preco}`, 0xff6b35, () => fechar(preco, 0));
-    escolha(largura / 2 + 80, 'Dar de graça', 0x2a9d8f, () =>
-      fechar(0, CONFIG.honraPorCrepeGratis, 'De graça?! Valeu! 🥹')
-    );
+    });
   }
 }
