@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { estado } from '../estado.js';
 
 const { largura, altura, receitas } = CONFIG;
 
@@ -30,7 +31,7 @@ export class Preparo extends Phaser.Scene {
 
     // a chapa muda a cada pedido: velocidade, lugar e tamanho da faixa verde
     const total = sortear(CONFIG.chapa.total);
-    const janela = sortear(CONFIG.chapa.janela);
+    const janela = sortear(CONFIG.chapa.janela) + (estado.compras.has('chapa') ? 0.4 : 0);
     const noPonto = sortear([total * 0.35, total - janela - 0.5]);
     this.chapa = { total, noPonto, queima: noPonto + janela };
 
@@ -43,7 +44,9 @@ export class Preparo extends Phaser.Scene {
     this.massa = this.add.circle(largura / 2, 114, 56, 0xfff1c1);
     this.recheio = this.add.container(largura / 2, 114);
 
-    Phaser.Utils.Array.Shuffle(Object.keys(CORES)).forEach((nome, i) => {
+    const nomes = Object.keys(CORES);
+    if (!estado.compras.has('maos')) Phaser.Utils.Array.Shuffle(nomes);
+    nomes.forEach((nome, i) => {
       const x = i < 4 ? 74 : largura - 74;
       const y = 64 + (i % 4) * 44;
       this.criarIngrediente(x, y, nome);

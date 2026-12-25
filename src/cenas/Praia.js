@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { estado } from '../estado.js';
 
 const { largura, altura, tamanhoDaPraia } = CONFIG;
 
@@ -16,7 +17,7 @@ export class Praia extends Phaser.Scene {
     this.voltando = false;
     this.tempo = 0;
     this.dinheiro = 0;
-    this.honra = CONFIG.honraInicial;
+    this.honra = estado.honra;
     this.ocupado = false; // true enquanto prepara um crepe
     this.input.enabled = true;
 
@@ -227,7 +228,7 @@ export class Praia extends Phaser.Scene {
   }
 
   atualizarPlacar() {
-    this.placar.setText(`R$ ${this.dinheiro}  Honra ${this.honra}`);
+    this.placar.setText(`Dia ${estado.dia}  R$ ${this.dinheiro}  Honra ${this.honra}`);
   }
 
   estaPerto(cliente) {
@@ -245,7 +246,12 @@ export class Praia extends Phaser.Scene {
       aoEntregar: (resultado) => {
         cliente.atendido = true;
         cliente.balao.setText(resultado.reacao);
-        this.dinheiro += resultado.dinheiro;
+        let ganho = resultado.dinheiro;
+        if (ganho > 0) {
+          if (estado.compras.has('massa')) ganho += 3;
+          if (this.honra >= CONFIG.gorjetaPorHonra.apartirDe) ganho += CONFIG.gorjetaPorHonra.valor;
+        }
+        this.dinheiro += ganho;
         this.honra = Phaser.Math.Clamp(this.honra + resultado.honra, 0, 100);
         this.atualizarPlacar();
         this.time.delayedCall(2000, () => {
@@ -274,6 +280,18 @@ export class Praia extends Phaser.Scene {
       this.add.circle(-10, 22, 6, 0x222222),
       this.add.circle(18, 22, 6, 0x222222),
     ];
+    if (estado.compras.has('fantasia')) {
+      vendedor[0].setFillStyle(0x8338ec);
+      vendedor.push(
+        this.add.triangle(-30, -30, 0, 16, 8, 0, 16, 16, 0xffd23f),
+        this.add.circle(-30, -40, 4, 0xe63946)
+      );
+    }
+    if (estado.compras.has('enfeites')) {
+      [0xe63946, 0x3fb950, 0x3a86ff, 0x8338ec].forEach((cor, i) =>
+        carrinho.push(this.add.triangle(-11 + i * 10, -26, 0, 0, 8, 0, 4, 9, cor))
+      );
+    }
     return this.add.container(x, y, [...vendedor, ...carrinho]);
   }
 
@@ -312,7 +330,7 @@ export class Praia extends Phaser.Scene {
     if (this.teclas.right.isDown) direcao = 1;
     if (!direcao) return;
 
-    const passo = (direcao * CONFIG.velocidadeDoCarrinho * delta) / 1000;
+    const passo = (direcao * CONFIG.velocidadeDoCarrinho * (estado.compras.has('rodas') ? 1.3 : 1) * delta) / 1000;
     this.carrinho.x = Phaser.Math.Clamp(this.carrinho.x + passo, INICIO, FIM);
     this.carrinho.scaleX = direcao; // vira o carrinho pro lado que anda
 
@@ -335,6 +353,9 @@ export class Praia extends Phaser.Scene {
 
   encerrarDia(voltouATempo) {
     this.scene.stop('Preparo');
+    estado.saldo += this.dinheiro;
+    estado.faturado += this.dinheiro;
+    estado.honra = this.honra;
     this.scene.start('Resumo', { voltouATempo, tempo: this.tempo, dinheiro: this.dinheiro, honra: this.honra });
   }
 }

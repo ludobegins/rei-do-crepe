@@ -20,6 +20,18 @@ export const CONFIG = {
   intervaloDoGrito: 8, // segundos entre um "Olha o crepe!" e outro
   honraPorErro: 10,
   velocidadeDoCarlos: 40,
+  totalDeDias: 7,
+  metaDeDinheiro: 600, // faturado nos 7 dias pra ser "rico"
+  metaDeHonra: 50,
+  gorjetaPorHonra: { apartirDe: 70, valor: 2 },
+  loja: [
+    { id: 'chapa', nome: 'Chapa melhor', efeito: 'faixa verde maior', preco: 40 },
+    { id: 'massa', nome: 'Massa melhor', efeito: '+R$ 3 por venda', preco: 50 },
+    { id: 'maos', nome: 'Mãos rápidas', efeito: 'ingredientes não mudam de lugar', preco: 30 },
+    { id: 'rodas', nome: 'Rodas novas', efeito: 'carrinho mais rápido', preco: 40 },
+    { id: 'fantasia', nome: 'Fantasia de carnaval', efeito: 'só estilo', preco: 25 },
+    { id: 'enfeites', nome: 'Enfeites', efeito: 'bandeirinhas no carrinho', preco: 20 },
+  ],
   vingancaDoCarlos: 1.8, // depois de sabotado, ele volta mais rápido
   honraPorSabotagem: 15,
   chanceDeTurista: 0.2,
