@@ -3,7 +3,7 @@ export const CONFIG = {
   largura: 480,
   altura: 270,
   tamanhoDaPraia: 4800,
-  duracaoDoDia: 150, // segundos até o sol se pôr
+  duracaoDoDia: 200, // segundos até o sol se pôr
   receitas: {
     'camarão': ['camarão', 'requeijão', 'coentro'],
     'chocolate': ['chocolate', 'banana'],
@@ -13,7 +13,8 @@ export const CONFIG = {
   honraInicial: 50, // vai de 0 a 100
   honraPorCrepeGratis: 10,
   chapa: { noPonto: 4, queima: 7, total: 10 }, // segundos
-  clientes: [700, 2200, 3700], // posição de cada um na praia
+  intervaloDoGrito: 8, // segundos entre um "Olha o crepe!" e outro
+  honraPorErro: 10,
   distanciaParaAtender: 120,
   velocidadeDoCarrinho: 110, // pixels por segundo
 };

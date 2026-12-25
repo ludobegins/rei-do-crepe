@@ -21,7 +21,8 @@ export class Praia extends Phaser.Scene {
     this.input.enabled = true;
 
     this.desenharCenario();
-    this.clientes = CONFIG.clientes.map((x) => this.criarCliente(x));
+    this.clientes = [];
+    this.proximoGrito = 2; // segundos até o primeiro grito
     this.carrinho = this.criarCarrinho(INICIO, 188);
 
     this.cameras.main.setBounds(0, 0, tamanhoDaPraia, altura);
@@ -98,6 +99,24 @@ export class Praia extends Phaser.Scene {
     }
   }
 
+  // o vendedor grita sozinho, e um cliente aparece logo à frente
+  gritar() {
+    this.proximoGrito = this.tempo + CONFIG.intervaloDoGrito;
+    const frase = Phaser.Utils.Array.GetRandom(['Olha o crepe!', 'Quem quer crepe?']);
+    const grito = this.add
+      .text(this.carrinho.x, 118, frase, {
+        fontFamily: 'monospace', fontSize: '13px', color: '#ffffff',
+        backgroundColor: '#ff6b35', padding: { x: 6, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(11);
+    this.time.delayedCall(1800, () => grito.destroy());
+
+    const x = Phaser.Math.Clamp(this.carrinho.x + (this.voltando ? -190 : 190), INICIO, FIM);
+    const ocupadoAli = this.clientes.some((outro) => !outro.atendido && Math.abs(outro.x - x) < 130);
+    if (!ocupadoAli) this.clientes.push(this.criarCliente(x));
+  }
+
   criarCliente(x) {
     const sabor = Phaser.Utils.Array.GetRandom(Object.keys(CONFIG.receitas));
     const camisa = Phaser.Utils.Array.GetRandom([0x2a9d8f, 0x8338ec, 0xe63946, 0x3a86ff]);
@@ -140,7 +159,7 @@ export class Praia extends Phaser.Scene {
         cliente.atendido = true;
         cliente.balao.setText(resultado.reacao);
         this.dinheiro += resultado.dinheiro;
-        this.honra = Math.min(100, this.honra + resultado.honra);
+        this.honra = Phaser.Math.Clamp(this.honra + resultado.honra, 0, 100);
         this.atualizarPlacar();
         this.time.delayedCall(2000, () => {
           cliente.corpo.setVisible(false);
@@ -198,6 +217,7 @@ export class Praia extends Phaser.Scene {
     if (dia >= 1) return this.encerrarDia(false);
 
     if (this.ocupado) return; // o relógio continua, o carrinho não anda
+    if (this.tempo >= this.proximoGrito) this.gritar();
 
     let direcao = this.direcaoToque;
     if (this.teclas.left.isDown) direcao = -1;

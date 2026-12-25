@@ -27,7 +27,8 @@ export class Preparo extends Phaser.Scene {
 
     this.add.rectangle(largura / 2, altura / 2, largura, altura, 0xb5835a); // bancada
     this.texto(largura / 2, 18, `Crepe de ${sabor}`, '18px');
-    this.relogio = this.texto(largura / 2, 38, '', '12px');
+    this.texto(largura / 2, 37, `Receita: ${receitas[sabor].join(' + ')}`, '12px', '#ffd23f');
+    this.relogio = this.texto(34, 18, '', '12px');
 
     this.add.circle(largura / 2, 114, 68, 0x333333); // chapa
     this.massa = this.add.circle(largura / 2, 114, 56, 0xfff1c1);
@@ -134,7 +135,8 @@ export class Preparo extends Phaser.Scene {
 
     // crepe errado, cru ou queimado: o cliente não paga
     if (!recheioCerto || estado !== 'no ponto') {
-      this.time.delayedCall(1500, () => fechar(0, 0));
+      this.texto(largura / 2, 150, `Honra -${CONFIG.honraPorErro}`, '14px');
+      this.time.delayedCall(1500, () => fechar(0, -CONFIG.honraPorErro));
       return;
     }
 
