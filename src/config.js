@@ -15,6 +15,7 @@ export const CONFIG = {
   chapa: { noPonto: 4, queima: 7, total: 10 }, // segundos
   intervaloDoGrito: 8, // segundos entre um "Olha o crepe!" e outro
   honraPorErro: 10,
+  velocidadeDoCarlos: 40,
   distanciaParaAtender: 120,
   velocidadeDoCarrinho: 110, // pixels por segundo
 };

@@ -22,8 +22,10 @@ export class Praia extends Phaser.Scene {
 
     this.desenharCenario();
     this.clientes = [];
+    this.carlos = null;
+    this.chamados = 0; // quantos clientes já apareceram
     this.proximoGrito = 2; // segundos até o primeiro grito
-    this.carrinho = this.criarCarrinho(INICIO, 188);
+    this.carrinho = this.criarCarrinho(INICIO, 188).setDepth(6); // na frente dos clientes
 
     this.cameras.main.setBounds(0, 0, tamanhoDaPraia, altura);
     this.cameras.main.startFollow(this.carrinho, true);
@@ -114,7 +116,49 @@ export class Praia extends Phaser.Scene {
 
     const x = Phaser.Math.Clamp(this.carrinho.x + (this.voltando ? -190 : 190), INICIO, FIM);
     const ocupadoAli = this.clientes.some((outro) => !outro.atendido && Math.abs(outro.x - x) < 130);
-    if (!ocupadoAli) this.clientes.push(this.criarCliente(x));
+    if (ocupadoAli) return;
+
+    const cliente = this.criarCliente(x);
+    this.clientes.push(cliente);
+    // um a cada três clientes atrai o Carlos
+    if (++this.chamados % 3 === 0 && !this.carlos) this.chamarCarlos(cliente);
+  }
+
+  // o rival vem lá da frente e rouba o cliente se chegar antes de você
+  chamarCarlos(alvo) {
+    const x = alvo.x + (this.voltando ? -200 : 200);
+    const corpo = this.add.container(x, 194, [
+      this.add.rectangle(0, 2, 14, 22, 0x1d3557),
+      this.add.circle(0, -15, 7, 0x8d5524),
+      this.add.rectangle(0, -22, 18, 4, 0xe63946),
+      this.add.rectangle(0, 19, 9, 12, 0x222222),
+      this.add.rectangle(14, 4, 18, 14, 0x8ecae6), // isopor de camarão, peixe e ostra
+      this.add.text(0, -34, 'Carlos', { fontFamily: 'monospace', fontSize: '11px', color: '#ffffff', backgroundColor: '#e63946' }).setOrigin(0.5),
+    ]).setDepth(7);
+    this.carlos = { corpo, alvo };
+  }
+
+  moverCarlos(delta) {
+    if (!this.carlos) return;
+    const { corpo, alvo } = this.carlos;
+    const ir = () => {
+      this.carlos = null;
+      this.time.delayedCall(1500, () => corpo.destroy());
+    };
+    if (alvo.atendido) return ir(); // você chegou primeiro
+
+    const falta = alvo.x - corpo.x;
+    if (Math.abs(falta) > 18) {
+      corpo.x += (Math.sign(falta) * CONFIG.velocidadeDoCarlos * delta) / 1000;
+      return;
+    }
+    alvo.atendido = true;
+    alvo.balao.setText('Comprei do Carlos!');
+    this.time.delayedCall(1500, () => {
+      alvo.corpo.setVisible(false);
+      alvo.balao.setVisible(false);
+    });
+    ir();
   }
 
   criarCliente(x) {
@@ -218,6 +262,7 @@ export class Praia extends Phaser.Scene {
 
     if (this.ocupado) return; // o relógio continua, o carrinho não anda
     if (this.tempo >= this.proximoGrito) this.gritar();
+    this.moverCarlos(delta);
 
     let direcao = this.direcaoToque;
     if (this.teclas.left.isDown) direcao = -1;
