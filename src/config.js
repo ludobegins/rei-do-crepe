@@ -12,7 +12,11 @@ export const CONFIG = {
   precos: { 'camarão': 15, 'chocolate': 10, 'carne com queijo': 10 }, // em reais
   honraInicial: 50, // vai de 0 a 100
   honraPorCrepeGratis: 10,
-  chapa: { noPonto: 4, queima: 7, total: 10 }, // segundos
+  // cada pedido sorteia a chapa dentro destes limites (segundos)
+  chapa: {
+    total: [4, 6.5], // tempo da barra inteira: menor = mais rápida
+    janela: [0.7, 1.3], // quanto tempo fica no ponto: menor = mais difícil
+  },
   intervaloDoGrito: 8, // segundos entre um "Olha o crepe!" e outro
   honraPorErro: 10,
   velocidadeDoCarlos: 40,

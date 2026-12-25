@@ -1,6 +1,8 @@
 import { CONFIG } from '../config.js';
 
-const { largura, altura, receitas, chapa } = CONFIG;
+const { largura, altura, receitas } = CONFIG;
+
+const sortear = ([de, ate]) => Phaser.Math.FloatBetween(de, ate);
 
 const CORES = {
   'camarão': 0xff7f50,
@@ -25,6 +27,12 @@ export class Preparo extends Phaser.Scene {
     this.pronto = false;
     this.escolhidos = new Set();
 
+    // a chapa muda a cada pedido: velocidade, lugar e tamanho da faixa verde
+    const total = sortear(CONFIG.chapa.total);
+    const janela = sortear(CONFIG.chapa.janela);
+    const noPonto = sortear([total * 0.35, total - janela - 0.5]);
+    this.chapa = { total, noPonto, queima: noPonto + janela };
+
     this.add.rectangle(largura / 2, altura / 2, largura, altura, 0xb5835a); // bancada
     this.texto(largura / 2, 18, `Crepe de ${sabor}`, '18px');
     this.texto(largura / 2, 37, `Receita: ${receitas[sabor].join(' + ')}`, '12px', '#ffd23f');
@@ -34,7 +42,7 @@ export class Preparo extends Phaser.Scene {
     this.massa = this.add.circle(largura / 2, 114, 56, 0xfff1c1);
     this.recheio = this.add.container(largura / 2, 114);
 
-    Object.keys(CORES).forEach((nome, i) => {
+    Phaser.Utils.Array.Shuffle(Object.keys(CORES)).forEach((nome, i) => {
       const x = i < 4 ? 74 : largura - 74;
       const y = 64 + (i % 4) * 44;
       this.criarIngrediente(x, y, nome);
@@ -82,6 +90,7 @@ export class Preparo extends Phaser.Scene {
 
   // barra do ponto: cru | no ponto | queimado
   criarBarra() {
+    const { chapa } = this;
     const inicio = largura / 2 - 100;
     const faixa = (de, ate, cor) => {
       const w = ((ate - de) / chapa.total) * 200;
@@ -95,11 +104,13 @@ export class Preparo extends Phaser.Scene {
   }
 
   estadoDaMassa() {
+    const { chapa } = this;
     if (this.tempo < chapa.noPonto) return 'cru';
     return this.tempo <= chapa.queima ? 'no ponto' : 'queimado';
   }
 
   update(_tempo, delta) {
+    const { chapa } = this;
     this.relogio.setText(this.scene.get('Praia').relogio.text);
     if (this.pronto) return;
 
